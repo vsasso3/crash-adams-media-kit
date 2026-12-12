@@ -21,13 +21,16 @@ const prettyd = value => new Intl.DateTimeFormat('en-US', {
 export function analyticsStatus(status, meta = {}, today = new Date()) {
   if (status === 'loading') return { state: 'loading', source: 'Loading published analytics…', period: null };
   if (status === 'unavailable') return { state: 'unavailable', source: 'The analytics feed is temporarily unavailable.', period: null };
+  if (status === 'unpublished') return { state: 'unpublished', source: 'No verified analytics published for this platform.', period: null };
   const period = meta.from && meta.to ? `${prettyd(meta.from)} – ${prettyd(meta.to)}` : null;
   const last = meta.to || meta.updatedAt;
   const age = last ? (+today - +new Date(last + 'T00:00:00Z')) / DAY_MS : null;
   const aged = age !== null && age > 10;
+  const followersDate = meta.followersUpdatedAt && meta.followersUpdatedAt !== last
+    ? ` · Public subscriber count as of ${prettyd(meta.followersUpdatedAt)}` : '';
+  const coverage = meta.approximate && !period ? 'rounded subscriber count' : 'verified snapshot';
   const source = !last ? null
-    : aged ? `Older snapshot · through ${prettyd(last)}`
-    : `Published analytics · as of ${prettyd(last)}`;
+    : `${meta.source || 'Published analytics'} · ${aged ? 'older' : coverage} as of ${prettyd(last)}${followersDate}`;
   return { state: aged ? 'stale' : last ? 'dated' : 'undated', source, period };
 }
 

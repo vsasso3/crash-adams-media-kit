@@ -5,12 +5,14 @@ import { useEffect, useMemo, useState } from "react"
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, PieChart, Pie, Cell, Tooltip } from "recharts"
 import { FaYoutube, FaTiktok, FaInstagram, FaSnapchatGhost, FaFacebook } from "react-icons/fa"
 import { MdEmail } from "react-icons/md"
-import { analyticsStatus, metadataFromRow, metricNumber } from "./analytics-status.js"
+import { analyticsStatus, metricNumber } from "./analytics-status.js"
+import { completeFollowerTotal } from "./analytics-schema.js"
+import publishedAnalytics from "./analytics-snapshot.json"
 
 // =====================
 // Dashboard Shell
 // =====================
-function DashboardShell({ children, isLoading = false }) {
+function DashboardShell({ children }) {
   return (
     <div className="dashboard-backstage min-h-screen">
       <header className="dashboard-masthead">
@@ -20,7 +22,7 @@ function DashboardShell({ children, isLoading = false }) {
           <a className="dashboard-mast-cta" href="mailto:crashadamsmusic@crashadamsmusic.com">Contact</a>
         </div>
       </header>
-      <main aria-busy={isLoading}>{children}</main>
+      <main>{children}</main>
     </div>
   )
 }
@@ -89,44 +91,9 @@ const PLATFORM_LINKS = {
   snapchat: "https://www.snapchat.com/@crashadamsmusic?locale=en-US",
 }
 
-const SHEETDB_BASE = "https://sheetdb.io/api/v1/mmgeqfh42js03"
-
 const VIEW_KEYS = ["overview", "analytics", "brands"]
 const currentView = () => VIEW_KEYS.includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : "overview"
 
-async function loadAllAnalytics() {
-  const sheets = ["stats", "gender", "ages", "countries"]
-  const [statsRes, genderRes, agesRes, countriesRes] = await Promise.all(sheets.map(async sheet => {
-    const response = await fetch(`${SHEETDB_BASE}?sheet=${sheet}`, { cache: "no-store", signal: AbortSignal.timeout(12000) })
-    if (!response.ok) throw new Error("Published analytics feed unavailable")
-    const rows = await response.json()
-    if (!Array.isArray(rows)) throw new Error("Published analytics feed returned an invalid snapshot")
-    return rows
-  }))
-  if (!statsRes.some(row => PLATFORM_ORDER.includes(row.platform))) throw new Error("Published analytics snapshot is empty")
-  const result = {}
-  statsRes.forEach(row => {
-    result[row.platform] = {
-      username: "@crashadams", avatar: "",
-      meta: metadataFromRow(row),
-      stats: {
-        followers: metricNumber(row.followers),
-        engagementRate: metricNumber(row.engagementRate),
-        totalImpressions: metricNumber(row.totalImpressions),
-        shares: metricNumber(row.shares),
-        views: metricNumber(row.views),
-        likes: metricNumber(row.likes),
-        comments: metricNumber(row.comments),
-        averageStoryViews: metricNumber(row.averageStoryViews),
-      },
-      gender: null, ages: [], countries: [],
-    }
-  })
-  genderRes.forEach(row => { if (result[row.platform] && metricNumber(row.male) != null && metricNumber(row.female) != null && metricNumber(row.male) + metricNumber(row.female) > 0) result[row.platform].gender = { male: Number(row.male), female: Number(row.female) } })
-  agesRes.forEach(row => { if (result[row.platform] && metricNumber(row.value) != null) result[row.platform].ages.push({ range: row.range, value: metricNumber(row.value) }) })
-  countriesRes.forEach(row => { if (result[row.platform] && metricNumber(row.value) != null) result[row.platform].countries.push({ name: row.name, value: metricNumber(row.value) }) })
-  return result
-}
 // =====================
 // Default Config
 // =====================
@@ -787,12 +754,10 @@ function PressSection({ cfg = DEFAULT_CONFIG.press, colors }) {
 // =====================
 // Main Component
 // =====================
-function EditableAnalyticsDashboard({ onLoadingChange }) {
+function EditableAnalyticsDashboard() {
   const customColors = DEFAULT_CONFIG.customColors
   const profile = DEFAULT_CONFIG.profile
   const [platform, setPlatform] = useState(DEFAULT_CONFIG.platform)
-  const [platformData, setPlatformData] = useState({})
-  const [feedStatus, setFeedStatus] = useState("loading")
   const [labels] = useState(DEFAULT_CONFIG.labels)
   const tagVideos = DEFAULT_CONFIG.tagVideos
   const [view, setView] = useState(currentView)
@@ -808,23 +773,6 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
   }, [])
   const [imgOk, setImgOk] = useState(true)
 
-
-  useEffect(() => {
-    let cancelled = false
-    const refresh = async () => {
-      onLoadingChange(true)
-      try {
-        const snapshot = await loadAllAnalytics()
-        if (!cancelled) { setPlatformData(snapshot); setFeedStatus("loaded") }
-      } catch {
-        if (!cancelled) { setPlatformData({}); setFeedStatus("unavailable") }
-      } finally {
-        if (!cancelled) onLoadingChange(false)
-      }
-    }
-    refresh()
-    return () => { cancelled = true }
-  }, [onLoadingChange])
 
   const palette = useMemo(() => ["#b79768", "#f5d561", "#ad9457", "#746037", "#fff9e9"], [])
   const colors = useMemo(
@@ -842,15 +790,9 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
   colors._pageBg = makeBg(colors.pageBg, DEFAULT_CONFIG.customColors.pageBgGradient)
   colors._cardBg = makeBg(colors.cardBg, DEFAULT_CONFIG.customColors.cardBgGradient || { enabled: false })
 
-  const normalizedPlatformData = useMemo(() => ensurePlatformData(platformData), [platformData])
+  const normalizedPlatformData = useMemo(() => ensurePlatformData(publishedAnalytics.platforms), [])
   const active = normalizedPlatformData[platform]
-  const totalFollowers = useMemo(
-    () => {
-      const values = PLATFORM_ORDER.map(p => normalizedPlatformData[p]?.stats?.followers ?? null)
-      return values.some(n => n == null) ? null : values.reduce((sum, n) => sum + n, 0)
-    },
-    [normalizedPlatformData],
-  )
+  const totalFollowers = useMemo(() => completeFollowerTotal(normalizedPlatformData, PLATFORM_ORDER), [normalizedPlatformData])
 
   const tooltipStyle = {
     background: colors._cardBg,
@@ -863,7 +805,7 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
     { name: "Male", value: clamp(safeNum(active?.gender?.male, 0), 0, 100) },
     { name: "Female", value: clamp(safeNum(active?.gender?.female, 0), 0, 100) },
   ]
-  const status = analyticsStatus(feedStatus, active.meta)
+  const status = analyticsStatus(publishedAnalytics.platforms[platform] ? "loaded" : "unpublished", active.meta)
   const barData = (active?.ages || []).map((r) => ({
     range: String(r.range || ""),
     value: clamp(safeNum(r.value, 0), 0, 100),
@@ -963,6 +905,8 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-2 hover:opacity-80 transition"
+                          aria-label={`${PLATFORM_LABEL[p]}: ${fmtShort(normalizedPlatformData[p]?.stats?.followers)}`}
+                          title={normalizedPlatformData[p]?.meta?.updatedAt ? `Public snapshot: ${normalizedPlatformData[p].meta.followersUpdatedAt || normalizedPlatformData[p].meta.updatedAt}` : undefined}
                         >
                           <div className="h-7 w-7 flex items-center justify-center">{PLATFORM_ICON[p]}</div>
                           <span className="text-[14px] sm:text-[16px]">
@@ -1082,7 +1026,7 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
         ) : view === "analytics" ? (
           <>
             <div className="dashboard-metric-grid">
-              <StatCard colors={colors} label={labels.followers} value={active.stats.followers} />
+              <StatCard colors={colors} label={platform === "youtube" ? "Subscribers" : labels.followers} value={active.stats.followers} />
               <StatCard colors={colors} label={labels.views} value={active.stats.views} />
               <StatCard colors={colors} label={labels.totalImpressions} value={active.stats.totalImpressions} />
               <StatCard colors={colors} label={labels.engagement} value={active.stats.engagementRate} suffix={active.stats.engagementRate == null ? "" : "%"} />
@@ -1245,11 +1189,9 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
 }
 
 export default function App() {
-  const [loadingAnalytics, setLoadingAnalytics] = useState(true)
-
   return (
-    <DashboardShell isLoading={loadingAnalytics}>
-      <EditableAnalyticsDashboard onLoadingChange={setLoadingAnalytics} />
+    <DashboardShell>
+      <EditableAnalyticsDashboard />
     </DashboardShell>
   )
 }
