@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "platforms": {
+    "youtube": {
+      "meta": {
+        "source": "Public YouTube channel",
+        "updatedAt": "2026-12-12",
+        "sourceUrl": "https://www.youtube.com/channel/UCAxCk_CU0lnz6vJyslY9-Tw",
+        "approximate": true
+      },
+      "stats": {"followers": 13900000}
+    }
+  }
+}
