@@ -5,25 +5,22 @@ import { useEffect, useMemo, useState } from "react"
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, PieChart, Pie, Cell, Tooltip } from "recharts"
 import { FaYoutube, FaTiktok, FaInstagram, FaSnapchatGhost, FaFacebook } from "react-icons/fa"
 import { MdEmail } from "react-icons/md"
+import { analyticsStatus, metadataFromRow, metricNumber } from "./analytics-status.js"
 
 // =====================
 // Dashboard Shell
 // =====================
 function DashboardShell({ children, isLoading = false }) {
   return (
-    <div className="min-h-screen">
-      <main className="bg-gray-50/60">
-        <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b">
-          <div className="max-w-[1200px] mx-auto px-4 py-3 flex items-center justify-between">
-            <div className="font-semibold">Crash Adams – Media Kit</div>
-            <div className="text-xs text-gray-500 flex items-center gap-2">
-              {isLoading && <span className="animate-spin">⟳</span>}
-              <span>{isLoading ? "Loading data..." : "Editable React dashboard"}</span>
-            </div>
-          </div>
-        </header>
-        <div className="mx-auto px-4 py-6">{children}</div>
-      </main>
+    <div className="dashboard-backstage min-h-screen">
+      <header className="dashboard-masthead">
+        <div className="dashboard-mast-inner">
+          <a href="#overview" className="dashboard-wordmark">Crash Adams</a>
+          <span aria-hidden="true">Partner media kit</span>
+          <a className="dashboard-mast-cta" href="mailto:crashadamsmusic@crashadamsmusic.com">Contact</a>
+        </div>
+      </header>
+      <main aria-busy={isLoading}>{children}</main>
     </div>
   )
 }
@@ -68,7 +65,7 @@ const PLATFORM_ORDER = ["youtube", "tiktok", "tik_tok_backup", "facebook", "inst
 const PLATFORM_LABEL = {
   youtube: "YouTube",
   tiktok: "TikTok",
-  tik_tok_backup: "Tik Tok Backup Pages",
+  tik_tok_backup: "TikTok network",
   facebook: "Facebook",
   instagram: "Instagram",
   snapchat: "Snapchat",
@@ -92,36 +89,42 @@ const PLATFORM_LINKS = {
   snapchat: "https://www.snapchat.com/@crashadamsmusic?locale=en-US",
 }
 
-const STORAGE_KEY = "creator_analytics_v1"
 const SHEETDB_BASE = "https://sheetdb.io/api/v1/mmgeqfh42js03"
 
+const VIEW_KEYS = ["overview", "analytics", "brands"]
+const currentView = () => VIEW_KEYS.includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : "overview"
+
 async function loadAllAnalytics() {
-  const [statsRes, genderRes, agesRes, countriesRes] = await Promise.all([
-    fetch(`${SHEETDB_BASE}?sheet=stats`).then(r => r.json()),
-    fetch(`${SHEETDB_BASE}?sheet=gender`).then(r => r.json()),
-    fetch(`${SHEETDB_BASE}?sheet=ages`).then(r => r.json()),
-    fetch(`${SHEETDB_BASE}?sheet=countries`).then(r => r.json()),
-  ])
+  const sheets = ["stats", "gender", "ages", "countries"]
+  const [statsRes, genderRes, agesRes, countriesRes] = await Promise.all(sheets.map(async sheet => {
+    const response = await fetch(`${SHEETDB_BASE}?sheet=${sheet}`, { cache: "no-store", signal: AbortSignal.timeout(12000) })
+    if (!response.ok) throw new Error("Published analytics feed unavailable")
+    const rows = await response.json()
+    if (!Array.isArray(rows)) throw new Error("Published analytics feed returned an invalid snapshot")
+    return rows
+  }))
+  if (!statsRes.some(row => PLATFORM_ORDER.includes(row.platform))) throw new Error("Published analytics snapshot is empty")
   const result = {}
   statsRes.forEach(row => {
     result[row.platform] = {
       username: "@crashadams", avatar: "",
+      meta: metadataFromRow(row),
       stats: {
-        followers: Number(row.followers) || 0,
-        engagementRate: row.engagementRate === "" ? null : Number(row.engagementRate),
-        totalImpressions: Number(row.totalImpressions) || 0,
-        shares: row.shares === "" ? null : Number(row.shares),
-        views: Number(row.views) || 0,
-        likes: row.likes === "" ? null : Number(row.likes),
-        comments: row.comments === "" ? null : Number(row.comments),
-        averageStoryViews: row.averageStoryViews === "" ? null : Number(row.averageStoryViews),
+        followers: metricNumber(row.followers),
+        engagementRate: metricNumber(row.engagementRate),
+        totalImpressions: metricNumber(row.totalImpressions),
+        shares: metricNumber(row.shares),
+        views: metricNumber(row.views),
+        likes: metricNumber(row.likes),
+        comments: metricNumber(row.comments),
+        averageStoryViews: metricNumber(row.averageStoryViews),
       },
-      gender: { male: 0, female: 0 }, ages: [], countries: [],
+      gender: null, ages: [], countries: [],
     }
   })
-  genderRes.forEach(row => { if (result[row.platform]) result[row.platform].gender = { male: Number(row.male) || 0, female: Number(row.female) || 0 } })
-  agesRes.forEach(row => { if (result[row.platform]) result[row.platform].ages.push({ range: row.range, value: Number(row.value) || 0 }) })
-  countriesRes.forEach(row => { if (result[row.platform]) result[row.platform].countries.push({ name: row.name, value: Number(row.value) || 0 }) })
+  genderRes.forEach(row => { if (result[row.platform] && metricNumber(row.male) != null && metricNumber(row.female) != null && metricNumber(row.male) + metricNumber(row.female) > 0) result[row.platform].gender = { male: Number(row.male), female: Number(row.female) } })
+  agesRes.forEach(row => { if (result[row.platform] && metricNumber(row.value) != null) result[row.platform].ages.push({ range: row.range, value: metricNumber(row.value) }) })
+  countriesRes.forEach(row => { if (result[row.platform] && metricNumber(row.value) != null) result[row.platform].countries.push({ name: row.name, value: metricNumber(row.value) }) })
   return result
 }
 // =====================
@@ -131,20 +134,19 @@ const DEFAULT_CONFIG = {
   customColors: {
     primary: "",
     secondary: "",
-    pageBg: "#ffffff",
-    pageBgGradient: { enabled: false, from: "#ffffff", to: "#f9fafb", angle: 0 },
-    cardBg: "#f9fafb",
-    cardBgGradient: { enabled: false, from: "#f9fafb", to: "#f3f4f6", angle: 0 },
-    border: "#e5e7eb",
-    text: "#0b0b0b",
-    muted: "#6b7280",
-    highlightIconBg: "#f0fdf4",
+    pageBg: "#151411",
+    pageBgGradient: { enabled: false, from: "#151411", to: "#211f19", angle: 0 },
+    cardBg: "#211f19",
+    cardBgGradient: { enabled: false, from: "#211f19", to: "#f3f4f6", angle: 0 },
+    border: "#494533",
+    text: "#fff9e9",
+    muted: "#c9c1ae",
+    highlightIconBg: "#42391e",
   },
   profile: { displayName: "CRASH ADAMS", photo: "./ProfilePicture.jpeg" },
-  avatarSize: 112,
   platform: "youtube",
   labels: {
-    heading: "Analytics Overview (Last 60 Days)",
+    heading: "Audience analytics",
     followers: "Followers",
     engagement: "Engagement",
     totalImpressions: "Total Impressions",
@@ -310,8 +312,6 @@ const DEFAULT_CONFIG = {
   },
   bioText: `Crash Adams is a Toronto-based pop duo made up of childhood friends Rafaele "Crash"Massarelli and Vince "Adams" Sasso. They've built a dedicated fanbase and launched asuccessful music career by leveraging their ability to go insanely viral through fun and authenticcontent.Their music is an infectious blend of pop and pop-rock, defined by catchy hooks andfeel-good, cinematic storytelling. In 2025/26, they’ll expand their viral short-form series while taking fans on the road—sharingconcert footage, press moments, tour life, and the process of creating music and videos.Rafaele and Vince bring fans closer by showing both the highs of performing and thebehind-the-scenes of their journey`,
   highlights: [
-    { emoji: "🎧", bold: "450M", text: " Video/Audio Streams" },
-    { emoji: "📺", bold: "12 Million Subscribers", text: " on YouTube and 5.8 Billion Views" },
     { emoji: "📱", bold: "Top 5", text: " Most Viewed Artist in Canada on TikTok" },
     { emoji: "🌟", bold: "Featured", text: " on America’s Got Talent" },
     { emoji: "🏆", bold: "2025 Juno Nominee", text: " for “Group Of The Year”" },
@@ -428,180 +428,20 @@ const DEFAULT_CONFIG = {
 // =====================
 // Per-platform stats
 // =====================
-const youtubeStats = () => ({
-  followers: 12000000,
-  engagementRate: 3,
-  totalImpressions: 205000000,
-  shares: 1200000,
-  views: 250000000,
-  likes: 2500000,
-  comments: 44000,
-})
-const youtubeGender = () => ({ male: 61.1, female: 38.6 })
-const youtubeAges = () => [
-  { range: "18–24", value: 8.0 },
-  { range: "25–34", value: 21.8 },
-  { range: "35–44", value: 23.4 },
-  { range: "45–54", value: 19.3 },
-  { range: "55–64", value: 15.3 },
-]
-const youtubeCountries = () => [
-  { name: "United States", value: 21.6 },
-  { name: "India", value: 8.8 },
-  { name: "United Kingdom", value: 4.6 },
-  { name: "Germany", value: 4.6 },
-  { name: "Canada", value: 2.3 },
-]
-
-const tiktokStats = () => ({
-  followers: 7500000,
-  engagementRate: 9,
-  totalImpressions: 178000000,
-  shares: 522000,
-  views: 504000000,
-  likes: 15000000,
-  comments: 395000,
-})
-const tiktokGender = () => ({ male: 62, female: 37 })
-const tiktokAges = () => [
-  { range: "18–24", value: 15.2 },
-  { range: "25–34", value: 30.1 },
-  { range: "35–44", value: 24.5 },
-  { range: "45–54", value: 17.5 },
-  { range: "55–64", value: 12.7 },
-]
-const tiktokCountries = () => [
-  { name: "United States", value: 12.9 },
-  { name: "Other", value: 8.6 },
-  { name: "United Kingdom", value: 2.7 },
-  { name: "Canada", value: 2.2 },
-  { name: "Brazil", value: 2.0 },
-]
-
-// Tik Tok Backup Page
-const crashAdamNetworkStats = () => ({
-  followers: 2500000,
-  engagementRate: 9.84,
-  totalImpressions: 133000000,
-  shares: 302000,
-  views: 155000000,
-  likes: 14000000,
-  comments: 295000,
-})
-const crashAdamNetworkGender = () => ({ male: 61.65, female: 37.37 })
-const crashAdamNetworkAges = () => [
-  { range: "18–24", value: 24.98 },
-  { range: "25–34", value: 35.72 },
-  { range: "35–44", value: 22.42 },
-  { range: "45–54", value: 10.97 },
-  { range: "55+", value: 5.88 },
-]
-const crashAdamNetworkCountries = () => [
-  { name: "Other", value: 60.54 },
-  { name: "United States", value: 9.16 },
-  { name: "Philippines", value: 6.35 },
-  { name: "South Africa", value: 4.51 },
-  { name: "Nigeria", value: 2.59 },
-]
-
-const instagramStats = () => ({
-  followers: 3400000,
-  engagementRate: 13,
-  totalImpressions: 62000000,
-  shares: 401000,
-  views: 203000000,
-  likes: 7500000,
-  comments: 125000,
-  averageStoryViews: 80000,
-})
-const instagramGender = () => ({ male: 67.3, female: 32.7 })
-const instagramAges = () => [
-  { range: "18–24", value: 20.6 },
-  { range: "25–34", value: 40.4 },
-  { range: "35–44", value: 21.2 },
-  { range: "45–54", value: 7.5 },
-  { range: "55–64", value: 2.9 },
-]
-const instagramCountries = () => [
-  { name: "United States", value: 15.8 },
-  { name: "Indonesia", value: 9.8 },
-  { name: "India", value: 4.8 },
-  { name: "Brazil", value: 3.2 },
-  { name: "Malaysia", value: 2.0 },
-]
-
-const facebookStats = () => ({
-  followers: 3200000,
-  engagementRate: 7.2,
-  totalImpressions: 68000000,
-  shares: 60000,
-  views: 133000000,
-  likes: 4800000,
-  comments: 49000,
-})
-const facebookGender = () => ({ male: 64, female: 36 })
-const facebookAges = () => [
-  { range: "18–24", value: 22.1 },
-  { range: "25–34", value: 39.3 },
-  { range: "35–44", value: 22.3 },
-]
-const facebookCountries = () => [
-  { name: "United States", value: 27.0 },
-  { name: "Philippines", value: 15.2 },
-  { name: "Nigeria", value: 6.0 },
-  { name: "South Africa", value: 5.4 },
-]
-
-const snapchatStats = () => ({
-  followers: 1100000,
-  engagementRate: null,
-  totalImpressions: 13000000,
-  shares: null,
-  views: 70000000,
-  likes: null,
-  comments: null,
-})
-const snapchatGender = () => ({ male: 48.9, female: 51.1 })
-const snapchatAges = () => [
-  { range: "18–24", value: 12 },
-  { range: "25–34", value: 9 },
-  { range: "35–44", value: 21.2 },
-  { range: "45–54", value: 7.5 },
-  { range: "55–64", value: 2.9 },
-]
-const snapchatCountries = () => [
-  { name: "Makkah", value: 3 },
-  { name: "Riyadh", value: 3 },
-  { name: "Tashkent City", value: 3 },
-  { name: "Punjab", value: 2 },
-  { name: "Arbil", value: 2 },
-]
-
 // =====================
 // Shape guards & normalization
 // =====================
 const ensurePlatformShape = (p) => ({
   username: p?.username ?? "@crashadams",
   avatar: p?.avatar ?? "",
-  stats: {
-    followers: safeNum(p?.stats?.followers, 0),
-    engagementRate: p?.stats?.engagementRate == null ? null : safeNum(p?.stats?.engagementRate, 0),
-    totalImpressions: safeNum(p?.stats?.totalImpressions, 0),
-    shares: p?.stats?.shares == null ? null : safeNum(p?.stats?.shares, 0),
-    views: safeNum(p?.stats?.views, 0),
-    likes: p?.stats?.likes == null ? null : safeNum(p?.stats?.likes, 0),
-    comments: p?.stats?.comments == null ? null : safeNum(p?.stats?.comments, 0),
-    averageStoryViews: p?.stats?.averageStoryViews == null ? null : safeNum(p?.stats?.averageStoryViews, 0),
-  },
-  gender: { male: clamp(safeNum(p?.gender?.male, 0), 0, 100), female: clamp(safeNum(p?.gender?.female, 0), 0, 100) },
-  ages:
-    Array.isArray(p?.ages) && p.ages.length
-      ? p.ages.map((r) => ({ range: String(r?.range ?? ""), value: clamp(safeNum(r?.value, 0), 0, 100) }))
-      : youtubeAges(),
-  countries:
-    Array.isArray(p?.countries) && p.countries.length
-      ? p.countries.map((c) => ({ name: String(c?.name ?? "Country"), value: clamp(safeNum(c?.value, 0), 0, 100) }))
-      : youtubeCountries(),
+  meta: p?.meta ?? {},
+  stats: Object.fromEntries(
+    ["followers", "engagementRate", "totalImpressions", "shares", "views", "likes", "comments", "averageStoryViews"]
+      .map(key => [key, metricNumber(p?.stats?.[key])])
+  ),
+  gender: p?.gender ? { male: clamp(p.gender.male, 0, 100), female: clamp(p.gender.female, 0, 100) } : null,
+  ages: (p?.ages || []).map(r => ({ range: String(r.range), value: clamp(r.value, 0, 100) })),
+  countries: (p?.countries || []).map(r => ({ name: String(r.name), value: clamp(r.value, 0, 100) })),
 })
 
 const ensurePlatformData = (pd) => {
@@ -833,9 +673,6 @@ function StatCard({ label, value, suffix, colors }) {
           {fmtShort(value)}
           {suffix || ""}
         </div>
-        <div className="mt-1 text-[10px] uppercase tracking-widest" style={{ color: colors.muted }}>
-          Last 60 days
-        </div>
       </CardContent>
     </Card>
   )
@@ -951,87 +788,45 @@ function PressSection({ cfg = DEFAULT_CONFIG.press, colors }) {
 // Main Component
 // =====================
 function EditableAnalyticsDashboard({ onLoadingChange }) {
-  const [customColors, setCustomColors] = useState(DEFAULT_CONFIG.customColors)
-  const [profile, setProfile] = useState(DEFAULT_CONFIG.profile)
-  const [avatarSize] = useState(DEFAULT_CONFIG.avatarSize)
+  const customColors = DEFAULT_CONFIG.customColors
+  const profile = DEFAULT_CONFIG.profile
   const [platform, setPlatform] = useState(DEFAULT_CONFIG.platform)
-  const [platformData, setPlatformData] = useState(() =>
-    ensurePlatformData({
-      youtube: {
-        username: "@crashadams",
-        avatar: "",
-        stats: youtubeStats(),
-        gender: youtubeGender(),
-        ages: youtubeAges(),
-        countries: youtubeCountries(),
-      },
-      tiktok: {
-        username: "@crashadams",
-        avatar: "",
-        stats: tiktokStats(),
-        gender: tiktokGender(),
-        ages: tiktokAges(),
-        countries: tiktokCountries(),
-      },
-      tik_tok_backup: {
-        username: "@crashadams",
-        avatar: "",
-        stats: crashAdamNetworkStats(),
-        gender: crashAdamNetworkGender(),
-        ages: crashAdamNetworkAges(),
-        countries: crashAdamNetworkCountries(),
-      },
-      instagram: {
-        username: "@crashadams",
-        avatar: "",
-        stats: instagramStats(),
-        gender: instagramGender(),
-        ages: instagramAges(),
-        countries: instagramCountries(),
-      },
-      facebook: {
-        username: "@crashadams",
-        avatar: "",
-        stats: facebookStats(),
-        gender: facebookGender(),
-        ages: facebookAges(),
-        countries: facebookCountries(),
-      },
-      snapchat: {
-        username: "@crashadams",
-        avatar: "",
-        stats: snapchatStats(),
-        gender: snapchatGender(),
-        ages: snapchatAges(),
-        countries: snapchatCountries(),
-      },
-    }),
-  )
+  const [platformData, setPlatformData] = useState({})
+  const [feedStatus, setFeedStatus] = useState("loading")
   const [labels] = useState(DEFAULT_CONFIG.labels)
-  const [tagVideos, setTagVideos] = useState(() => ({ ...DEFAULT_CONFIG.tagVideos }))
-  const [view, setView] = useState("overview")
+  const tagVideos = DEFAULT_CONFIG.tagVideos
+  const [view, setView] = useState(currentView)
+  const selectView = next => {
+    if (currentView() !== next) window.history.pushState(null, "", `#${next}`)
+    setView(next)
+  }
+  useEffect(() => {
+    const sync = () => setView(currentView())
+    window.addEventListener("popstate", sync)
+    window.addEventListener("hashchange", sync)
+    return () => { window.removeEventListener("popstate", sync); window.removeEventListener("hashchange", sync) }
+  }, [])
   const [imgOk, setImgOk] = useState(true)
 
 
   useEffect(() => {
-   const loadData = async () => {
-  try {
-    onLoadingChange(true)
-    const sheetsData = await loadAllAnalytics()  // ← this  fetches ALL 4 sheets
-    if (sheetsData && Object.keys(sheetsData).length > 0) {
-      setPlatformData(ensurePlatformData(sheetsData))  // ← this sets ALL data including gender/ages/countries
+    let cancelled = false
+    const refresh = async () => {
+      onLoadingChange(true)
+      try {
+        const snapshot = await loadAllAnalytics()
+        if (!cancelled) { setPlatformData(snapshot); setFeedStatus("loaded") }
+      } catch {
+        if (!cancelled) { setPlatformData({}); setFeedStatus("unavailable") }
+      } finally {
+        if (!cancelled) onLoadingChange(false)
+      }
     }
-  } catch (err) {
-    console.error("SheetDB load failed, using defaults:", err)
-  } finally {
-    onLoadingChange(false)
-  }
-}
+    refresh()
+    return () => { cancelled = true }
+  }, [onLoadingChange])
 
-    loadData()
-  }, [])
-
-  const palette = useMemo(() => ["#A78BFA", "#7C3AED", "#6D28D9", "#4C1D95", "#C4B5FD"], [])
+  const palette = useMemo(() => ["#b79768", "#f5d561", "#ad9457", "#746037", "#fff9e9"], [])
   const colors = useMemo(
     () => ({
       primary: customColors.primary || palette[1],
@@ -1050,7 +845,10 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
   const normalizedPlatformData = useMemo(() => ensurePlatformData(platformData), [platformData])
   const active = normalizedPlatformData[platform]
   const totalFollowers = useMemo(
-    () => PLATFORM_ORDER.reduce((s, p) => s + safeNum(normalizedPlatformData[p]?.stats?.followers, 0), 0),
+    () => {
+      const values = PLATFORM_ORDER.map(p => normalizedPlatformData[p]?.stats?.followers ?? null)
+      return values.some(n => n == null) ? null : values.reduce((sum, n) => sum + n, 0)
+    },
     [normalizedPlatformData],
   )
 
@@ -1065,39 +863,37 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
     { name: "Male", value: clamp(safeNum(active?.gender?.male, 0), 0, 100) },
     { name: "Female", value: clamp(safeNum(active?.gender?.female, 0), 0, 100) },
   ]
-  const barData = (active?.ages && active.ages.length ? active.ages : youtubeAges()).map((r) => ({
+  const status = analyticsStatus(feedStatus, active.meta)
+  const barData = (active?.ages || []).map((r) => ({
     range: String(r.range || ""),
     value: clamp(safeNum(r.value, 0), 0, 100),
   }))
 
   return (
     <div
-      className="min-h-screen p-6 md:p-8"
+      className="dashboard-body min-h-screen"
       style={{
         background: colors._pageBg,
         color: colors.text,
         fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial",
       }}
     >
-      <div className="max-w-[1100px] mx-auto space-y-5">
+      <div className="dashboard-main mx-auto space-y-5">
         {/* Header */}
-        <Card className="overflow-hidden  shadow-md" style={{ background: colors._cardBg, borderColor: colors.border }}>
+        <Card className="dashboard-hero overflow-hidden shadow-md" style={{ background: colors._cardBg, borderColor: colors.border }}>
           <CardContent>
-            <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+            <div className="dashboard-hero-layout">
               {/* Avatar */}
               <div
-                className="relative rounded-xl overflow-hidden border shrink-0 flex items-center justify-center mx-auto sm:mx-0"
+                className="dashboard-portrait relative overflow-hidden shrink-0 flex items-center justify-center"
                 style={{
-                  width: avatarSize,
-                  height: avatarSize,
-                  borderColor: colors.border,
                   background: colors.border,
                 }}
               >
                 {imgOk && profile.photo ? (
                   <img
                     src={profile.photo || "/placeholder.svg"}
-                    alt="profile"
+                    alt="Crash Adams"
                     className="h-full w-full object-cover"
                     onError={() => setImgOk(false)}
                   />
@@ -1112,11 +908,16 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
               </div>
 
               {/* Info section */}
-              <div className="flex-1 text-center sm:text-left">
-                <h2 className="text-xl font-semibold">{profile.displayName || "Display Name"}</h2>
+              <div className="dashboard-hero-copy">
+                <p className="dashboard-kicker">Official partner media kit</p>
+                <h1 className="dashboard-title">{profile.displayName || "Crash Adams"}</h1>
+                <p className="dashboard-lede">Toronto-born, LA-based pop duo. Global music, street performances, and campaigns that feel like Crash Adams.</p>
+                <div className="dashboard-hero-actions">
+                  <a className="dashboard-primary" href="mailto:crashadamsmusic@crashadamsmusic.com">Brand inquiries <span aria-hidden="true">↗</span></a>
+                </div>
 
                 {/* View Switcher */}
-                <div className="mt-2 flex flex-wrap justify-center sm:justify-start gap-2 text-xs select-none">
+                <nav aria-label="Media kit pages" className="dashboard-view-nav">
                   {[
                     { id: "overview", label: "Overview" },
                     { id: "analytics", label: "Analytics" },
@@ -1127,16 +928,7 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                       type="button"
                       role="button"
                       aria-pressed={view === b.id}
-                      onPointerUp={(e) => {
-                        e.preventDefault()
-                        if (view !== b.id) setView(b.id)
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault()
-                          if (view !== b.id) setView(b.id)
-                        }
-                      }}
+                      onClick={() => selectView(b.id)}
                       className={`px-6 py-2 cursor-pointer rounded-full border inline-flex items-center gap-1.5 ${view === b.id ? "opacity-100" : "opacity-80 hover:opacity-100"
                         }`}
                       style={{
@@ -1148,7 +940,7 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                       <span className="pointer-events-none">{b.label}</span>
                     </button>
                   ))}
-                </div>
+                </nav>
 
                 {/* Followers summary row */}
                 <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -1156,21 +948,21 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                   <div className="flex justify-center sm:justify-start gap-6">
                     <div>
                       <div className="text-[9px] uppercase tracking-widest" style={{ color: colors.muted }}>
-                        Total Followers
+                        Combined account followers
                       </div>
-                      <div className="text-2xl font-semibold">{fmtShort(totalFollowers)}</div>
+                      <div className="dashboard-hero-number">{fmtShort(totalFollowers)}</div>
                     </div>
                     <div>
                       <div className="text-[9px] uppercase tracking-widest" style={{ color: colors.muted }}>
-                        Total Views
+                        Previously reported lifetime views
                       </div>
-                      <div className="text-2xl font-semibold">10.0B</div>
+                      <div className="dashboard-hero-number">10.0B</div>
                     </div>
                   </div>
 
                   {/* Contact + Socials */}
                   <div className="flex flex-col sm:items-end gap-3">
-                    <div className="flex items-center gap-2 bg-customYellow text-customBrown px-4 py-1 rounded-full shadow-sm w-full sm:w-fit mx-auto sm:mx-0">
+                    <div className="sr-only">
                       <MdEmail className="text-[18px] shrink-0" />
                       <p className="text-xs sm:text-sm font-medium truncate">
                         Contact Us :{" "}
@@ -1210,23 +1002,14 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
         {/* Platform Switcher (Analytics only) */}
         {view === "analytics" && (
           <div className="relative" id="analytics">
-            <div className="flex flex-wrap items-center gap-2 whitespace-nowrap text-xs select-none">
+            <div className="dashboard-platform-nav flex flex-wrap items-center gap-2 text-xs select-none">
               {PLATFORM_ORDER.map((p) => (
                 <button
                   key={p}
                   type="button"
                   role="button"
                   aria-pressed={platform === p}
-                  onPointerUp={(e) => {
-                    e.preventDefault()
-                    if (platform !== p) setPlatform(p)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault()
-                      if (platform !== p) setPlatform(p)
-                    }
-                  }}
+                  onClick={() => setPlatform(p)}
                   className={`px-2 md:px-4 py-1 md:py-2 cursor-pointer rounded-md border inline-flex items-center gap-1.5 ${platform === p ? "opacity-100" : "opacity-80 hover:opacity-100"
                     }`}
                   style={{
@@ -1252,11 +1035,13 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
 
         {/* Heading (Analytics) */}
         {view === "analytics" && (
-          <div className="flex items-center justify-between">
+          <section aria-label="Analytics reporting status" className="dashboard-analytics-header">
             <div>
-              <h1 className="text-lg md:text-xl font-semibold">{labels.heading}</h1>
+              <p className="dashboard-kicker">Audience proof / {PLATFORM_LABEL[platform]}</p>
+              <h2 className="dashboard-section-title">{labels.heading}</h2>
             </div>
-          </div>
+            {status.source && <p aria-live="polite" className="dashboard-data-status" data-status={status.state}>{status.period ? `${status.period} · ${status.source}` : status.source}</p>}
+          </section>
         )}
 
         {/* Content routed by view */}
@@ -1293,28 +1078,18 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
           </>
         ) : view === "analytics" ? (
           <>
-            <div className="grid gap-4 md:grid-cols-3 ">
+            <div className="dashboard-metric-grid">
               <StatCard colors={colors} label={labels.followers} value={active.stats.followers} />
-              <StatCard
-                colors={colors}
-                label={labels.engagement}
-                value={active.stats.engagementRate}
-                suffix={active.stats.engagementRate == null ? "" : "%"}
-              />
-              <StatCard colors={colors} label={labels.totalImpressions} value={active.stats.totalImpressions} />
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
-              <StatCard colors={colors} label={labels.shares} value={active.stats.shares} />
               <StatCard colors={colors} label={labels.views} value={active.stats.views} />
+              <StatCard colors={colors} label={labels.totalImpressions} value={active.stats.totalImpressions} />
+              <StatCard colors={colors} label={labels.engagement} value={active.stats.engagementRate} suffix={active.stats.engagementRate == null ? "" : "%"} />
+              <StatCard colors={colors} label={labels.shares} value={active.stats.shares} />
               <StatCard colors={colors} label={labels.likes} value={active.stats.likes} />
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
               <StatCard colors={colors} label={labels.comments} value={active.stats.comments} />
               {platform === "instagram" && (
                 <StatCard colors={colors} label={labels.averageStoryViews} value={active.stats.averageStoryViews} />
               )}
+            </div>
 
               {/* Gender Pie */}
               <Card
@@ -1326,7 +1101,7 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                     {labels.gender}
                   </div>
                   <div className="h-52">
-                    <ResponsiveContainer>
+                    {active.gender ? <ResponsiveContainer>
                       <PieChart>
                         <Tooltip contentStyle={tooltipStyle} />
                         <Pie dataKey="value" data={pieData} innerRadius={60} outerRadius={80} paddingAngle={2}>
@@ -1334,9 +1109,9 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                           <Cell fill={colors.secondary} />
                         </Pie>
                       </PieChart>
-                    </ResponsiveContainer>
+                    </ResponsiveContainer> : <p className="dashboard-meta">No published gender breakdown for this platform.</p>}
                   </div>
-                  <div className="flex items-center gap-6 text-sm mt-2">
+                  {active.gender && <div className="flex items-center gap-6 text-sm mt-2">
                     <div className="flex items-center gap-2">
                       <span className="h-3 w-3 rounded-full" style={{ background: colors.primary }} /> Male{" "}
                       <span className="ml-1" style={{ color: colors.muted }}>
@@ -1349,10 +1124,9 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                         {pieData[1].value}%
                       </span>
                     </div>
-                  </div>
+                  </div>}
                 </CardContent>
               </Card>
-            </div>
 
             {/* Ages */}
             <Card className="rounded-2xl shadow-md" style={{ background: colors._cardBg, borderColor: colors.border }}>
@@ -1361,14 +1135,14 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                   {labels.ageGender}
                 </div>
                 <div className="h-64">
-                  <ResponsiveContainer>
+                  {barData.length ? <ResponsiveContainer>
                     <BarChart data={barData} layout="vertical" margin={{ left: 50 }}>
                       <XAxis type="number" hide domain={[0, 100]} />
                       <YAxis type="category" dataKey="range" tick={{ fill: colors.muted }} width={60} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(value) => `${value}%`} />
                       <Bar dataKey="value" radius={[0, 12, 12, 0]} fill={colors.primary} />
                     </BarChart>
-                  </ResponsiveContainer>
+                  </ResponsiveContainer> : <p className="dashboard-meta">No published age breakdown for this platform.</p>}
                 </div>
               </CardContent>
             </Card>
@@ -1380,6 +1154,7 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                   {labels.topCountries}
                 </div>
                 <div className="grid gap-3">
+                  {!active.countries.length && <p className="dashboard-meta">No published country breakdown for this platform.</p>}
                   {(active.countries || []).map((c, i) => (
                     <div key={`${c.name}-${i}`} className="flex items-center gap-3">
                       <div className="w-36 text-sm">{c.name}</div>
@@ -1419,7 +1194,7 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                   Combining feel-good pop rock with digital storytelling, Crash Adams has built a global audience by creating moments that make people smile and stay engaged. Their “Can You Rap?” series has grown from spontaneous street content into a multi-billion-view platform that highlights emerging artists and gives new talent real exposure. They have created a fan-driven ecosystem that fuels not just their growth, but the growth of their artist peers as well.
                   <br />
                   <br />
-                  Through 2026, they plan to release more music and expand their short-form content, including Can You Rap?, while bringing fans behind the scenes of touring, live shows, and the creative process. Crash Adams is focused on building a body of work and a community people can grow with over time.
+                  Alongside new music, Crash Adams brings fans behind the scenes of touring, live shows, and the creative process.
 
                 </p>
                 <br />
