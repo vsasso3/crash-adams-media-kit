@@ -16,7 +16,7 @@ function DashboardShell({ children, isLoading = false }) {
       <header className="dashboard-masthead">
         <div className="dashboard-mast-inner">
           <a href="#overview" className="dashboard-wordmark">Crash Adams</a>
-          <span aria-hidden="true">Partner media kit</span>
+          <span className="dashboard-edition">Partner media kit</span>
           <a className="dashboard-mast-cta" href="mailto:crashadamsmusic@crashadamsmusic.com">Contact</a>
         </div>
       </header>
@@ -28,8 +28,8 @@ function DashboardShell({ children, isLoading = false }) {
 // =====================
 // Tiny UI primitives
 // =====================
-const Card = ({ className = "", style, children }) => (
-  <div className={`rounded-2xl border ${className}`} style={style}>
+const Card = ({ className = "", style, children, ...props }) => (
+  <div className={`rounded-2xl border ${className}`} style={style} {...props}>
     {children}
   </div>
 )
@@ -132,16 +132,16 @@ async function loadAllAnalytics() {
 // =====================
 const DEFAULT_CONFIG = {
   customColors: {
-    primary: "",
-    secondary: "",
-    pageBg: "#151411",
+    primary: "#766022",
+    secondary: "#b18a37",
+    pageBg: "#f2f0ea",
     pageBgGradient: { enabled: false, from: "#151411", to: "#211f19", angle: 0 },
-    cardBg: "#211f19",
+    cardBg: "#fcfaf4",
     cardBgGradient: { enabled: false, from: "#211f19", to: "#f3f4f6", angle: 0 },
-    border: "#494533",
-    text: "#fff9e9",
-    muted: "#c9c1ae",
-    highlightIconBg: "#42391e",
+    border: "#d9d3c5",
+    text: "#1c1b17",
+    muted: "#59554b",
+    highlightIconBg: "#eee3c4",
   },
   profile: { displayName: "CRASH ADAMS", photo: "./ProfilePicture.jpeg" },
   platform: "youtube",
@@ -910,42 +910,21 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
               {/* Info section */}
               <div className="dashboard-hero-copy">
                 <p className="dashboard-kicker">Official partner media kit</p>
-                <h1 className="dashboard-title">{profile.displayName || "Crash Adams"}</h1>
+                <h1 className="dashboard-title">{(profile.displayName || "Crash Adams").trim().split(/\s+/).map((word, i) => <span key={i}>{word}{i === 0 ? " " : ""}</span>)}</h1>
                 <p className="dashboard-lede">Toronto-born, LA-based pop duo. Global music, street performances, and campaigns that feel like Crash Adams.</p>
                 <div className="dashboard-hero-actions">
                   <a className="dashboard-primary" href="mailto:crashadamsmusic@crashadamsmusic.com">Brand inquiries <span aria-hidden="true">↗</span></a>
                 </div>
 
-                {/* View Switcher */}
-                <nav aria-label="Media kit pages" className="dashboard-view-nav">
-                  {[
-                    { id: "overview", label: "Overview" },
-                    { id: "analytics", label: "Analytics" },
-                    { id: "brands", label: "Brands/Performances" },
-                  ].map((b) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      role="button"
-                      aria-pressed={view === b.id}
-                      onClick={() => selectView(b.id)}
-                      className={`px-6 py-2 cursor-pointer rounded-full border inline-flex items-center gap-1.5 ${view === b.id ? "opacity-100" : "opacity-80 hover:opacity-100"
-                        }`}
-                      style={{
-                        borderColor: colors.border,
-                        background: view === b.id ? colors.secondary : "transparent",
-                        color: view === b.id ? "#0b0b0b" : colors.text,
-                      }}
-                    >
-                      <span className="pointer-events-none">{b.label}</span>
-                    </button>
-                  ))}
-                </nav>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
                 {/* Followers summary row */}
-                <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="dashboard-reach" aria-label="Audience reach">
                   {/* Followers + Views */}
-                  <div className="flex justify-center sm:justify-start gap-6">
+                  <div className="dashboard-reach-metrics">
                     <div>
                       <div className="text-[9px] uppercase tracking-widest" style={{ color: colors.muted }}>
                         Combined account followers
@@ -976,7 +955,7 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                     </div>
 
 
-                    <div className="flex flex-wrap justify-center sm:justify-end gap-4">
+                    <div className="dashboard-reach-socials">
                       {PLATFORM_ORDER.filter((p) => p !== "tik_tok_backup").map((p) => (
                         <a
                           key={p}
@@ -994,10 +973,34 @@ function EditableAnalyticsDashboard({ onLoadingChange }) {
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+
+                {/* View Switcher */}
+                <nav aria-label="Media kit pages" className="dashboard-view-nav">
+                  {[
+                    { id: "overview", label: "Overview" },
+                    { id: "analytics", label: "Analytics" },
+                    { id: "brands", label: "Brands/Performances" },
+                  ].map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      role="button"
+                      aria-pressed={view === b.id}
+                      onClick={() => selectView(b.id)}
+                      className={`px-6 py-2 cursor-pointer rounded-full border inline-flex items-center gap-1.5 ${view === b.id ? "opacity-100" : "opacity-80 hover:opacity-100"
+                        }`}
+                      style={{
+                        borderColor: colors.border,
+                        background: view === b.id ? colors.secondary : "transparent",
+                        color: view === b.id ? "#0b0b0b" : colors.text,
+                      }}
+                    >
+                      <span className="pointer-events-none">{b.label}</span>
+                    </button>
+                  ))}
+                </nav>
+
+
 
         {/* Platform Switcher (Analytics only) */}
         {view === "analytics" && (
