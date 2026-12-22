@@ -3,12 +3,486 @@
   "platforms": {
     "youtube": {
       "meta": {
-        "source": "Public YouTube channel",
-        "updatedAt": "2026-12-12",
+        "source": "YouTube Studio",
         "sourceUrl": "https://www.youtube.com/channel/UCAxCk_CU0lnz6vJyslY9-Tw",
-        "approximate": true
+        "updatedAt": "2026-12-12",
+        "from": "2026-09-13",
+        "to": "2026-12-11",
+        "audience": "By views · all content",
+        "audienceFrom": "2026-11-14",
+        "audienceTo": "2026-12-11",
+        "exactFollowers": true
       },
-      "stats": {"followers": 13900000}
+      "stats": {
+        "followers": 13972252,
+        "views": 349500000.0
+      },
+      "gender": {
+        "male": 56.4,
+        "female": 43.2,
+        "userSpecified": 0.3
+      },
+      "ages": [
+        {
+          "range": "13–17",
+          "value": 9.7
+        },
+        {
+          "range": "18–24",
+          "value": 9.3
+        },
+        {
+          "range": "25–34",
+          "value": 22.4
+        },
+        {
+          "range": "35–44",
+          "value": 25.3
+        },
+        {
+          "range": "45–54",
+          "value": 14.9
+        },
+        {
+          "range": "55–64",
+          "value": 9.6
+        },
+        {
+          "range": "65+",
+          "value": 8.8
+        }
+      ],
+      "countries": [
+        {
+          "name": "United States",
+          "value": 19
+        },
+        {
+          "name": "India",
+          "value": 15.6
+        },
+        {
+          "name": "United Kingdom",
+          "value": 4.4
+        },
+        {
+          "name": "Philippines",
+          "value": 3.6
+        },
+        {
+          "name": "Germany",
+          "value": 3.3
+        }
+      ],
+      "interactions": {
+        "windowDays": 90,
+        "stats": {
+          "likes": 6040371,
+          "commentsAdded": 82236,
+          "shares": 176994
+        }
+      }
+    },
+    "tiktok": {
+      "meta": {
+        "source": "TikTok Studio",
+        "sourceUrl": "https://www.tiktok.com/@crashadams",
+        "updatedAt": "2026-12-12",
+        "from": "2026-10-13",
+        "to": "2026-12-11",
+        "audience": "Viewers"
+      },
+      "stats": {
+        "followers": 8200000.0,
+        "views": 7000000.0,
+        "likes": 384500,
+        "comments": 8400,
+        "shares": 7600,
+        "engagementRate": 5.7
+      },
+      "gender": {
+        "male": 54,
+        "female": 45,
+        "other": 1
+      },
+      "ages": [
+        {
+          "range": "18–24",
+          "value": 15.7
+        },
+        {
+          "range": "25–34",
+          "value": 30.7
+        },
+        {
+          "range": "35–44",
+          "value": 24.4
+        },
+        {
+          "range": "45–54",
+          "value": 18.7
+        },
+        {
+          "range": "55+",
+          "value": 10.5
+        }
+      ],
+      "countries": [
+        {
+          "name": "United States",
+          "value": 11
+        },
+        {
+          "name": "Mexico",
+          "value": 3.4
+        },
+        {
+          "name": "Spain",
+          "value": 3.4
+        },
+        {
+          "name": "Indonesia",
+          "value": 3.3
+        },
+        {
+          "name": "Vietnam",
+          "value": 2.9
+        },
+        {
+          "name": "Peru",
+          "value": 2.7
+        },
+        {
+          "name": "Romania",
+          "value": 2.6
+        },
+        {
+          "name": "Canada",
+          "value": 2.5
+        },
+        {
+          "name": "France",
+          "value": 2.3
+        }
+      ]
+    },
+    "tik_tok_backup": {
+      "meta": {
+        "source": "TikTok Studio",
+        "sourceUrl": "https://www.tiktok.com/@crashadamsbackup",
+        "updatedAt": "2026-12-12",
+        "from": "2026-10-13",
+        "to": "2026-12-11",
+        "audience": "Viewers"
+      },
+      "stats": {
+        "followers": 4800000.0,
+        "views": 57300000.0,
+        "likes": 4100000.0,
+        "comments": 45100,
+        "shares": 74400,
+        "engagementRate": 7.4
+      },
+      "gender": {
+        "male": 55,
+        "female": 44,
+        "other": 1
+      },
+      "ages": [
+        {
+          "range": "18–24",
+          "value": 30.7
+        },
+        {
+          "range": "25–34",
+          "value": 37.4
+        },
+        {
+          "range": "35–44",
+          "value": 17.4
+        },
+        {
+          "range": "45–54",
+          "value": 9.3
+        },
+        {
+          "range": "55+",
+          "value": 5.2
+        }
+      ],
+      "countries": [
+        {
+          "name": "South Africa",
+          "value": 6.4
+        },
+        {
+          "name": "Indonesia",
+          "value": 5.2
+        },
+        {
+          "name": "Philippines",
+          "value": 5.1
+        },
+        {
+          "name": "United States",
+          "value": 4.7
+        },
+        {
+          "name": "Pakistan",
+          "value": 4.4
+        },
+        {
+          "name": "Vietnam",
+          "value": 4.3
+        },
+        {
+          "name": "Malaysia",
+          "value": 3.5
+        },
+        {
+          "name": "Kenya",
+          "value": 3
+        },
+        {
+          "name": "Canada",
+          "value": 3
+        },
+        {
+          "name": "Nepal",
+          "value": 2.3
+        }
+      ]
+    },
+    "instagram": {
+      "meta": {
+        "source": "Instagram Insights",
+        "sourceUrl": "https://www.instagram.com/crashadams/",
+        "updatedAt": "2026-12-12",
+        "windowDays": 60,
+        "audience": "Instagram audience"
+      },
+      "stats": {
+        "followers": 4100000.0,
+        "views": 22069019,
+        "viewers": 3682181
+      },
+      "gender": {
+        "male": 66.5,
+        "female": 33.5
+      },
+      "ages": [
+        {
+          "range": "13–17",
+          "value": 4.2
+        },
+        {
+          "range": "18–24",
+          "value": 17
+        },
+        {
+          "range": "25–34",
+          "value": 37.7
+        },
+        {
+          "range": "35–44",
+          "value": 24.4
+        },
+        {
+          "range": "45–54",
+          "value": 9.8
+        },
+        {
+          "range": "55–64",
+          "value": 4.4
+        },
+        {
+          "range": "65+",
+          "value": 2.6
+        }
+      ],
+      "countries": [
+        {
+          "name": "United States",
+          "value": 16
+        },
+        {
+          "name": "India",
+          "value": 10.5
+        },
+        {
+          "name": "Indonesia",
+          "value": 8.2
+        },
+        {
+          "name": "Brazil",
+          "value": 4.4
+        },
+        {
+          "name": "Malaysia",
+          "value": 2.7
+        }
+      ],
+      "reelsEngagement": {
+        "windowDays": 90,
+        "stats": {
+          "likes": 1100000.0,
+          "comments": 13000.0,
+          "reposts": 12000.0,
+          "shares": 50000.0
+        }
+      }
+    },
+    "instagram_cyr": {
+      "meta": {
+        "source": "Instagram Insights",
+        "sourceUrl": "https://www.instagram.com/excusemecanyourap/",
+        "updatedAt": "2026-12-12",
+        "from": "2026-09-13",
+        "to": "2026-12-11",
+        "audience": "Instagram audience"
+      },
+      "stats": {
+        "followers": 285000.0,
+        "views": 90205782
+      },
+      "gender": {
+        "male": 59.6,
+        "female": 40.4
+      },
+      "ages": [
+        {
+          "range": "13–17",
+          "value": 10.4
+        },
+        {
+          "range": "18–24",
+          "value": 17.6
+        },
+        {
+          "range": "25–34",
+          "value": 31.4
+        },
+        {
+          "range": "35–44",
+          "value": 23.8
+        },
+        {
+          "range": "45–54",
+          "value": 10.9
+        },
+        {
+          "range": "55–64",
+          "value": 4.1
+        },
+        {
+          "range": "65+",
+          "value": 1.8
+        }
+      ],
+      "countries": [
+        {
+          "name": "India",
+          "value": 21.7
+        },
+        {
+          "name": "United States",
+          "value": 15.7
+        },
+        {
+          "name": "Indonesia",
+          "value": 3.2
+        },
+        {
+          "name": "Taiwan",
+          "value": 2.6
+        },
+        {
+          "name": "Malaysia",
+          "value": 2.4
+        }
+      ],
+      "reelsEngagement": {
+        "windowDays": 90,
+        "stats": {
+          "likes": 6700000.0,
+          "comments": 50000.0,
+          "reposts": 183000.0,
+          "shares": 329000.0
+        }
+      }
+    },
+    "facebook": {
+      "meta": {
+        "source": "Facebook Creator Dashboard",
+        "sourceUrl": "https://www.facebook.com/crashadamsmusic/",
+        "updatedAt": "2026-12-12",
+        "from": "2026-09-13",
+        "to": "2026-12-11",
+        "audience": "Lifetime Facebook audience",
+        "exactFollowers": true
+      },
+      "stats": {
+        "followers": 5544744,
+        "views": 387482863,
+        "threeSecondViews": 203742642,
+        "oneMinuteViews": 41069170,
+        "totalEngagement": 17201336,
+        "reactions": 8327509,
+        "comments": 104873,
+        "shares": 135324
+      },
+      "gender": {
+        "male": 66.3,
+        "female": 33.7
+      },
+      "ages": [
+        {
+          "range": "18–24",
+          "value": 17.6
+        },
+        {
+          "range": "25–34",
+          "value": 36.5
+        },
+        {
+          "range": "35–44",
+          "value": 24.8
+        },
+        {
+          "range": "45–54",
+          "value": 11.3
+        },
+        {
+          "range": "55–64",
+          "value": 5.6
+        },
+        {
+          "range": "65+",
+          "value": 4.2
+        }
+      ],
+      "countries": [
+        {
+          "name": "Philippines",
+          "value": 37.3
+        },
+        {
+          "name": "United States",
+          "value": 21.2
+        },
+        {
+          "name": "South Africa",
+          "value": 8
+        },
+        {
+          "name": "Nigeria",
+          "value": 7
+        },
+        {
+          "name": "Indonesia",
+          "value": 5.4
+        }
+      ]
     }
   }
 }
