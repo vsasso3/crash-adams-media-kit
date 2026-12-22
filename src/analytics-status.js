@@ -22,7 +22,7 @@ export function analyticsStatus(status, meta = {}, today = new Date()) {
   if (status === 'loading') return { state: 'loading', source: 'Loading published analytics…', period: null };
   if (status === 'unavailable') return { state: 'unavailable', source: 'The analytics feed is temporarily unavailable.', period: null };
   if (status === 'unpublished') return { state: 'unpublished', source: 'No verified analytics published for this platform.', period: null };
-  const period = meta.from && meta.to ? `${prettyd(meta.from)} – ${prettyd(meta.to)}` : null;
+  const period = meta.from && meta.to ? `${prettyd(meta.from)} – ${prettyd(meta.to)}` : meta.windowDays ? `Last ${meta.windowDays} days (reported ${prettyd(meta.updatedAt)})` : null;
   const last = meta.to || meta.updatedAt;
   const age = last ? (+today - +new Date(last + 'T00:00:00Z')) / DAY_MS : null;
   const aged = age !== null && age > 10;
