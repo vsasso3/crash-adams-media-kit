@@ -22,9 +22,7 @@ const campaigns = {
   Nissan:{...ig("ig4",13850,267,3),headline:"The JUNO Awards",blurb:"Nissan Canada brought Crash Adams to the 2024 JUNO Awards red carpet."},
   "Dubai Tourism Board":{...tt("dubai",10800000,919000,2167,4790),logo:marks["Dubai Travel Board"],headline:"Right Foot First",blurb:"Sandra Sahi joins Crash Adams for a freestyle on the streets of Dubai."},
   "W Hotels":{...ig("ig6",131431,9213,69),headline:"Above Hong Kong",blurb:"Crash Adams show how a rooftop pool performance at W Hong Kong looks on set and through the camera."},
-  // The original Reel cannot be embedded. Use the band's stage camera
-  // for playback and keep the figures attributed to the linked Reel.
-  "US Open":{...ig("us-open",138426,5973,51),logo:base+"us-open.svg",headline:"Live at the US Open",blurb:"A view from the stage as Crash Adams perform at the US Open.",postLabel:"Original Instagram Reel"},
+  "US Open":{...ig("us-open-recap",138426,5973,51),logo:base+"us-open.svg",headline:"US Open recap",blurb:"A day at the US Open with Crash Adams, from backstage to the show and meeting fans.",postLabel:"Original Instagram Reel"},
   "RW & Co":{...tt("rw",12700000,629800,6562,20500),name:"RW&CO.",logo:base+"rwco.svg",headline:"New Heart",blurb:"Crash Adams take the stage in RW&CO. suits for a live performance of “New Heart.”"},
   "Chicago Cubs":{file:video("ig9"),headline:"First pitch",blurb:"We were the special guests for the first pitch at the Chicago Cubs game."},
   // The old TikTok share URL redirects to the homepage. Use the band's
@@ -49,7 +47,7 @@ const performances = {
     file:video("leafs"),stats:{views:100800,likes:2673}},
   "jRsVk7hMVGQ":{...yt(19795917,678364,1940),wide:false,name:"San Jose Sharks",logo:marks["San Jose Sharks"]},
   "ku1zZfNbTNk":{...yt(5712280,33250),name:"Rixos Hotels",logo:marks["Rixos Hotels"]},
-  "UstphUMqDoU":{...yt(1365,29),name:"Singapore NYE",wordmark:"Singapore",blurb:"Crash Adams headlined Singapore’s official New Year’s Eve celebration.",impact:"5M",impactLabel:"Estimated TV viewers"}
+  "UstphUMqDoU":{stats:{likes:29},wide:true,name:"Singapore NYE",wordmark:"Singapore",blurb:"Crash Adams headlined Singapore’s official New Year’s Eve celebration.",impact:"5M",impactLabel:"Estimated TV viewers"}
 }
 
 function postId(url){
