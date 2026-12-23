@@ -45,14 +45,14 @@ const performances = {
   "7401954904463412513":{...tt("ig3",17200000,978900,6592,8846),name:"Qatar Airways",logo:marks["Qatar Airways"]},
   "C9deomGPHmH":{...ig("ig20",45014,4213,266),name:"Canada Day",wordmark:"Toronto",blurb:"Crash Adams headlined the Canada Day celebrations in Toronto.",impact:"20K+",impactLabel:"Live attendees"},
   "GOF3gb8Cl4Y":{...yt(27039,393),name:"Lido Connect",logo:base+"lido.png"},
-  "leafs":{name:"Toronto Maple Leafs",logo:base+"leafs.svg"},
+  "7095894769997516037":{name:"Toronto Maple Leafs",logo:base+"leafs.svg",
+    file:video("leafs"),stats:{views:100800,likes:2673}},
   "jRsVk7hMVGQ":{...yt(19795917,678364,1940),wide:false,name:"San Jose Sharks",logo:marks["San Jose Sharks"]},
   "ku1zZfNbTNk":{...yt(5712280,33250),name:"Rixos Hotels",logo:marks["Rixos Hotels"]},
   "UstphUMqDoU":{...yt(1365,29),name:"Singapore NYE",wordmark:"Singapore",blurb:"Crash Adams headlined Singapore’s official New Year’s Eve celebration.",impact:"5M",impactLabel:"Estimated TV viewers"}
 }
 
 function postId(url){
-  if (!url) return "leafs"
   const u = new URL(url)
   return u.searchParams.get("v") || u.pathname.split("/").filter(Boolean).at(-1)
 }
@@ -60,7 +60,7 @@ function study(item, details){
   const url = details.url || item.url
   const id = postId(url)
   const name = details.name || item.title
-  const platform = !url ? "Live performance" : url.includes("youtube.com") ? "YouTube" :
+  const platform = url.includes("youtube.com") ? "YouTube" :
     url.includes("tiktok.com") ? "TikTok" : url.includes("instagram.com") ? "Instagram" : "Google Drive"
   const start = platform==="YouTube" ? parseInt(new URL(url).searchParams.get("t"),10) || 0 : 0
   const file = details.file || (platform==="YouTube" ? video(id) : null)
